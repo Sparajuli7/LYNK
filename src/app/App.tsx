@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { PushNotifications } from '@capacitor/push-notifications'
 import { AppRouter } from './Router'
@@ -9,6 +9,14 @@ import { supabase } from '@/lib/supabase'
 export default function App() {
   const initialize = useAuthStore((s) => s.initialize)
   const theme = useUiStore((s) => s.theme)
+
+  // Detect mobile viewport so iPhone Safari gets the full-screen layout, not the desktop mockup
+  const [isMobileViewport, setIsMobileViewport] = useState(() => window.innerWidth < 768)
+  useEffect(() => {
+    const handler = () => setIsMobileViewport(window.innerWidth < 768)
+    window.addEventListener('resize', handler)
+    return () => window.removeEventListener('resize', handler)
+  }, [])
 
   useEffect(() => {
     initialize()
@@ -110,8 +118,10 @@ export default function App() {
 
   const isDark = theme === 'dark'
   const isNative = Capacitor.isNativePlatform()
+  // On iPhone Safari (or any mobile browser), render full-screen — not the desktop device mockup
+  const isMobile = isMobileViewport || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
 
-  if (isNative) {
+  if (isNative || isMobile) {
     return (
       <div className="size-full bg-bg-primary overflow-hidden pt-safe">
         <AppRouter />
@@ -120,6 +130,7 @@ export default function App() {
     )
   }
 
+  // Desktop: show the app inside an iPhone frame for preview
   return (
     <div className={`size-full flex items-center justify-center ${isDark ? 'bg-gray-950' : 'bg-gray-100'} p-4 transition-colors`}>
       <div className="relative">
